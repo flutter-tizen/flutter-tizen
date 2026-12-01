@@ -190,4 +190,35 @@ void main() {
     FileSystem: () => fileSystem,
     ProcessManager: () => processManager,
   });
+
+  for (final (TargetPlatform platform, bool softfp) in <(TargetPlatform, bool)>[
+    (TargetPlatform.android_arm, true),
+    (TargetPlatform.android_arm64, false),
+  ]) {
+    testUsingContext(
+        'TizenAotElf ${softfp ? 'passes' : 'does not pass'} --no-sim-use-hardfp for ${platform.getName()}',
+        () async {
+      final environment = Environment.test(
+        fileSystem.currentDirectory,
+        defines: <String, String>{
+          kBuildMode: 'release',
+          kTargetPlatform: platform.getName(),
+        },
+        fileSystem: fileSystem,
+        logger: logger,
+        artifacts: artifacts,
+        processManager: FakeProcessManager.any(),
+      );
+
+      await TizenAotElf(platform, BuildMode.release).build(environment);
+
+      expect(
+        decodeCommaSeparated(environment.defines, kExtraGenSnapshotOptions),
+        softfp ? contains('--no-sim-use-hardfp') : isNot(contains('--no-sim-use-hardfp')),
+      );
+    }, overrides: <Type, Generator>{
+      FileSystem: () => fileSystem,
+      ProcessManager: () => processManager,
+    });
+  }
 }
