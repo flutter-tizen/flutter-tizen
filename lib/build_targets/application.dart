@@ -239,8 +239,16 @@ class TizenAotElf extends AotElfBase {
         decodeCommaSeparated(environment.defines, kExtraGenSnapshotOptions);
     if (!extraGenSnapshotOptions.contains('--no-strip')) {
       extraGenSnapshotOptions.add('--strip');
-      environment.defines[kExtraGenSnapshotOptions] = extraGenSnapshotOptions.join(',');
     }
+    // Tizen arm uses the softfp ABI, but gen_snapshot defaults to hardfp.
+    // flutter_tools stopped passing this flag in Flutter 3.49:
+    // https://github.com/flutter/flutter/pull/190790
+    // TODO(jsuya): Remove once the Tizen arm gen_snapshot defaults to softfp.
+    if (targetPlatform == TargetPlatform.android_arm &&
+        !extraGenSnapshotOptions.contains('--no-sim-use-hardfp')) {
+      extraGenSnapshotOptions.add('--no-sim-use-hardfp');
+    }
+    environment.defines[kExtraGenSnapshotOptions] = extraGenSnapshotOptions.join(',');
     await super.build(environment);
 
     final String? splitDebugInfo = environment.defines[kSplitDebugInfo];
