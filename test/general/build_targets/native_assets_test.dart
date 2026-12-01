@@ -146,6 +146,24 @@ void main() {
     ProcessManager: () => processManager,
   });
 
+  testUsingContext('Link hooks receive compiler use records in profile and release', () async {
+    final Directory project = fileSystem.currentDirectory;
+    writePackageConfigFiles(directory: project, mainLibName: 'my_app');
+    for (final mode in <String>['profile', 'release']) {
+      final Environment environment = createEnvironment(project, mode, 'android-arm64');
+      final runner = _RecordingRunner(linkResult: const _LinkResult());
+      await TizenBuildHooks(buildRunner: runner).build(environment);
+      final File records = environment.buildDir.childFile('recorded_uses.json');
+      records.createSync(recursive: true);
+      await TizenLinkHooks(buildRunner: runner).build(environment);
+      expect(runner.recordedUsesFileArg?.path, records.path);
+    }
+  }, overrides: <Type, Generator>{
+    FileSystem: () => fileSystem,
+    FeatureFlags: () => TestFeatureFlags(isRecordUseEnabled: true, isNativeAssetsEnabled: true),
+    ProcessManager: () => processManager,
+  });
+
   testUsingContext('Hook-generated files are listed as outputs', () async {
     final Directory projectDir = fileSystem.currentDirectory;
     writePackageConfigFiles(directory: projectDir, mainLibName: 'my_app');
