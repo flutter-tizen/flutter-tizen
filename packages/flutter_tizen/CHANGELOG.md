@@ -1,3 +1,7 @@
+## 0.2.8
+
+* Fix platform view geometry updates before the first layout.
+
 ## 0.2.7
 
 * Fix dart analyze issues.

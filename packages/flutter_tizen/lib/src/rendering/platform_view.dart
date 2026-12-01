@@ -63,7 +63,7 @@ class RenderTizenView extends PlatformViewRenderBox {
       return;
     }
     _viewController.removeOnPlatformViewCreatedListener(_onPlatformViewCreated);
-    super.controller = controller;
+    super.controller = viewController;
     _viewController = viewController;
     _sizePlatformView();
     if (_viewController.isCreated) {
@@ -109,7 +109,7 @@ class RenderTizenView extends PlatformViewRenderBox {
   }
 
   Future<void> _sizePlatformView() async {
-    if (_state == _PlatformViewState.resizing || size.isEmpty) {
+    if (_state == _PlatformViewState.resizing || !hasSize || size.isEmpty) {
       return;
     }
 
@@ -132,7 +132,7 @@ class RenderTizenView extends PlatformViewRenderBox {
   void _setOffset() {
     SchedulerBinding.instance.addPostFrameCallback((_) async {
       if (!_isDisposed) {
-        if (attached) {
+        if (attached && hasSize) {
           await _viewController.setOffset(localToGlobal(Offset.zero));
         }
         // Schedule a new post frame callback.
