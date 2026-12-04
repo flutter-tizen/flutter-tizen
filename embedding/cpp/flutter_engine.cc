@@ -22,10 +22,9 @@ std::unique_ptr<FlutterEngine> FlutterEngine::Create(
     const std::string& aot_library_path, const std::string& dart_entrypoint,
     const std::vector<std::string>& dart_entrypoint_args,
     FlutterDesktopUIThreadPolicy ui_thread_policy) {
-  FlutterEngine* engine =
-      new FlutterEngine(assets_path, icu_data_path, aot_library_path,
-                        dart_entrypoint, dart_entrypoint_args,
-                        ui_thread_policy);
+  FlutterEngine* engine = new FlutterEngine(
+      assets_path, icu_data_path, aot_library_path, dart_entrypoint,
+      dart_entrypoint_args, ui_thread_policy);
   if (engine->engine_) {
     return std::unique_ptr<FlutterEngine>(engine);
   } else {
@@ -70,6 +69,11 @@ FlutterEngine::FlutterEngine(
   engine_ = FlutterDesktopEngineCreate(engine_prop);
 }
 
+FlutterEngine::FlutterEngine(FlutterDesktopEngineRef engine)
+    : engine_(engine), is_spawned_(true) {
+  engine_arguments_ = std::make_unique<FlutterEngineArguments>();
+}
+
 FlutterEngine::~FlutterEngine() {
   if (owns_engine_) {
     Shutdown();
@@ -77,6 +81,9 @@ FlutterEngine::~FlutterEngine() {
 }
 
 bool FlutterEngine::Run() {
+  if (is_spawned_) {
+    return engine_ != nullptr;
+  }
   if (engine_) {
     return FlutterDesktopEngineRun(engine_);
   }
