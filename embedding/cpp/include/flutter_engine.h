@@ -18,6 +18,8 @@
 #include "flutter_engine_arguments.h"
 
 // The engine for Flutter execution.
+class FlutterEngineGroup;
+
 class FlutterEngine : public flutter::PluginRegistry {
  public:
   virtual ~FlutterEngine();
@@ -102,6 +104,9 @@ class FlutterEngine : public flutter::PluginRegistry {
   // Gives up ownership of |engine_|, but keeps a weak reference to it.
   FlutterDesktopEngineRef RelinquishEngine();
 
+  // Returns the borrowed C API engine handle.
+  FlutterDesktopEngineRef GetEngine() const { return engine_; }
+
   // |flutter::PluginRegistry|
   FlutterDesktopPluginRegistrarRef GetRegistrarForPlugin(
       const std::string& plugin_name) override;
@@ -113,6 +118,8 @@ class FlutterEngine : public flutter::PluginRegistry {
   }
 
  private:
+  friend class FlutterEngineGroup;
+
   FlutterEngine(const std::string& assets_path,
                 const std::string& icu_data_path,
                 const std::string& aot_library_path,
@@ -120,11 +127,20 @@ class FlutterEngine : public flutter::PluginRegistry {
                 const std::vector<std::string>& dart_entrypoint_args,
                 FlutterDesktopUIThreadPolicy ui_thread_policy);
 
+  explicit FlutterEngine(FlutterDesktopEngineRef engine);
+
   // Handle for interacting with the C API's engine reference.
   FlutterDesktopEngineRef engine_ = nullptr;
 
   // Whether or not this wrapper owns |engine_|.
   bool owns_engine_ = true;
+
+  // Spawned engines are already running and must not be run again.
+  bool is_spawned_ = false;
+
+  // Entrypoint configuration retained for deferred spawning by an engine group.
+  std::string dart_entrypoint_;
+  std::vector<std::string> dart_entrypoint_args_;
 
   // The engine arguments instance.
   std::unique_ptr<FlutterEngineArguments> engine_arguments_;
