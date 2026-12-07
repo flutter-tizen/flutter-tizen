@@ -138,6 +138,10 @@ class FlutterEngine : public flutter::PluginRegistry {
   // Spawned engines are already running and must not be run again.
   bool is_spawned_ = false;
 
+  // Entrypoint configuration retained for deferred spawning by an engine group.
+  std::string dart_entrypoint_;
+  std::vector<std::string> dart_entrypoint_args_;
+
   // The engine arguments instance.
   std::unique_ptr<FlutterEngineArguments> engine_arguments_;
 };

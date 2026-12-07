@@ -18,9 +18,10 @@
 // Engines use |FlutterDesktopUIThreadPolicy::kRunOnSeparateThread| because
 // spawning requires independent task runners.
 //
-// Returned engine pointers remain valid until the group is destroyed. Destroy
-// all views associated with these engines before destroying the group. The
-// group shuts down child engines in reverse creation order, before their
+// Returned engine pointers remain valid until the group is destroyed. Running
+// engines detach their still-alive views during shutdown. For clean rendering
+// shutdown, destroy the group before destroying the associated native views.
+// The group shuts down child engines in reverse creation order, before their
 // parent.
 class FlutterEngineGroup {
  public:
@@ -36,6 +37,24 @@ class FlutterEngineGroup {
 
   FlutterEngineGroup(const FlutterEngineGroup&) = delete;
   FlutterEngineGroup& operator=(const FlutterEngineGroup&) = delete;
+
+  // Creates an engine without running it.
+  //
+  // The first call creates the parent. Later calls create children that can be
+  // attached to views before being spawned with RunEngine(). The parent must be
+  // run exactly once before a child can be spawned. Do not call Shutdown() or
+  // RelinquishEngine() on an engine owned by this group.
+  FlutterEngine* CreateEngine(
+      const std::string& dart_entrypoint = "",
+      const std::vector<std::string>& dart_entrypoint_args = {});
+
+  // Runs an engine previously returned by CreateEngine().
+  //
+  // The parent is run normally. A child is spawned from the running parent,
+  // retaining the entrypoint and arguments supplied to CreateEngine(). Attach
+  // the child's view before calling this method so its renderer is available
+  // during spawn initialization. |initial_route| applies only to children.
+  bool RunEngine(FlutterEngine* engine, const std::string& initial_route = "/");
 
   // Creates and runs the parent engine, or spawns an already-running child
   // engine if the parent exists.

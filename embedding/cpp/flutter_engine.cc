@@ -37,7 +37,9 @@ FlutterEngine::FlutterEngine(
     const std::string& assets_path, const std::string& icu_data_path,
     const std::string& aot_library_path, const std::string& dart_entrypoint,
     const std::vector<std::string>& dart_entrypoint_args,
-    FlutterDesktopUIThreadPolicy ui_thread_policy) {
+    FlutterDesktopUIThreadPolicy ui_thread_policy)
+    : dart_entrypoint_(dart_entrypoint),
+      dart_entrypoint_args_(dart_entrypoint_args) {
   engine_arguments_ = std::make_unique<FlutterEngineArguments>();
 
   FlutterDesktopEngineProperties engine_prop = {};
