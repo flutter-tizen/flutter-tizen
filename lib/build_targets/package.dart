@@ -96,7 +96,11 @@ class DotnetTpk extends TizenPackage {
     final String buildConfig = getBuildConfig(buildMode);
 
     final Directory engineDir = getEngineArtifactsDirectory(buildInfo.targetArch, buildMode);
-    final File engineBinary = engineDir.childFile('libflutter_engine.so');
+    final File engineBinary = getEngineLibrary(
+      buildInfo.targetArch,
+      buildMode,
+      enableImpeller: tizenManifest.isImpellerEnabled,
+    );
     final File embedder = getEmbedderLibrary(
       apiVersion,
       buildInfo.targetArch,
@@ -312,7 +316,11 @@ class NativeTpk extends TizenPackage {
 
     final Directory engineDir = getEngineArtifactsDirectory(buildInfo.targetArch, buildMode);
 
-    final File engineBinary = engineDir.childFile('libflutter_engine.so');
+    final File engineBinary = getEngineLibrary(
+      buildInfo.targetArch,
+      buildMode,
+      enableImpeller: tizenManifest.isImpellerEnabled,
+    );
     final File embedder = getEmbedderLibrary(
       apiVersion,
       buildInfo.targetArch,
@@ -539,7 +547,11 @@ class DotnetModule extends TizenPackage {
     final BuildMode buildMode = buildInfo.buildInfo.mode;
     final Directory engineDir = getEngineArtifactsDirectory(buildInfo.targetArch, buildMode);
 
-    final File engineBinary = engineDir.childFile('libflutter_engine.so');
+    final File engineBinary = getEngineLibrary(
+      buildInfo.targetArch,
+      buildMode,
+      enableImpeller: tizenManifest.isImpellerEnabled,
+    );
     final File embedder = getEmbedderLibrary(apiVersion, buildInfo.targetArch, profile);
     final File icuData = engineDir.childFile('icudtl.dat');
 
@@ -619,7 +631,11 @@ class NativeModule extends TizenPackage {
 
     final Directory engineDir = getEngineArtifactsDirectory(buildInfo.targetArch, buildMode);
 
-    final File engineBinary = engineDir.childFile('libflutter_engine.so');
+    final File engineBinary = getEngineLibrary(
+      buildInfo.targetArch,
+      buildMode,
+      enableImpeller: tizenManifest.isImpellerEnabled,
+    );
     final File embedder = getEmbedderLibrary(apiVersion, buildInfo.targetArch, profile);
     final File icuData = engineDir.childFile('icudtl.dat');
 

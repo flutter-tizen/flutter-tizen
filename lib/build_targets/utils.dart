@@ -38,6 +38,14 @@ Directory getEngineArtifactsDirectory(String arch, BuildMode mode) {
       : globals.cache.getArtifactDirectory('engine').childDirectory('tizen-$arch-${mode.name}');
 }
 
+File getEngineLibrary(String arch, BuildMode mode, {required bool enableImpeller}) {
+  final Directory engineDir = getEngineArtifactsDirectory(arch, mode);
+  if (!globals.artifacts!.usesLocalArtifacts && mode == BuildMode.release && !enableImpeller) {
+    return engineDir.childDirectory('skia').childFile('libflutter_engine.so');
+  }
+  return engineDir.childFile('libflutter_engine.so');
+}
+
 final Version kTizenCoreApiVersion = Version(11, 0, 0);
 
 bool usesTizenCoreEmbedder(String? apiVersion) {

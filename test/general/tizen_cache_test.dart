@@ -45,6 +45,9 @@ void main() {
     expect(
       artifacts.getBinaryDirs(),
       containsAll(<List<String>>[
+        <String>['tizen-arm-release/skia', 'tizen-arm-release_skia.zip'],
+        <String>['tizen-arm64-release/skia', 'tizen-arm64-release_skia.zip'],
+        <String>['tizen-x64-release/skia', 'tizen-x64-release_skia.zip'],
         <String>['tizen-arm-profile/windows-x64', 'tizen-arm-profile_windows-x64.zip'],
         <String>['tizen-arm-release/windows-x64', 'tizen-arm-release_windows-x64.zip'],
         <String>['tizen-arm64-profile/windows-x64', 'tizen-arm64-profile_windows-x64.zip'],
