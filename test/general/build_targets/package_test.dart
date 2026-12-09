@@ -434,6 +434,57 @@ type = app
       TizenSdk: () => FakeTizenSdk(fileSystem, securityProfile: 'test_profile'),
     });
 
+    testUsingContext('Selects slimpeller or skia engine in release mode', () async {
+      final File manifestFile = projectDir.childFile('tizen/tizen-manifest.xml');
+      final environment = Environment.test(
+        projectDir,
+        outputDir: projectDir.childDirectory('out'),
+        fileSystem: fileSystem,
+        logger: logger,
+        artifacts: artifacts,
+        processManager: processManager,
+      );
+      environment.buildDir.childDirectory('flutter_assets').createSync(recursive: true);
+      environment.buildDir.childFile('app.so').createSync(recursive: true);
+      projectDir.childDirectory('tizen').childFile('.app.deps.json').createSync(recursive: true);
+      final File packagedEngine =
+          projectDir.childFile('tizen/flutter/ephemeral/lib/libflutter_engine.so');
+
+      await NativeTpk(const TizenBuildInfo(
+        BuildInfo.release,
+        targetArch: 'arm',
+        deviceProfile: 'common',
+      )).build(environment);
+      expect(packagedEngine.readAsStringSync(), equals('slimpeller'));
+
+      manifestFile.writeAsStringSync('''
+<manifest package="package_id" version="1.0.0" api-version="6.0">
+    <profile name="common"/>
+    <ui-application appid="app_id" exec="runner" type="capp">
+        <metadata key="http://tizen.org/metadata/flutter_tizen/enable_impeller" value="false"/>
+    </ui-application>
+</manifest>
+''');
+      await NativeTpk(const TizenBuildInfo(
+        BuildInfo.release,
+        targetArch: 'arm',
+        deviceProfile: 'common',
+      )).build(environment);
+      expect(packagedEngine.readAsStringSync(), equals('skia'));
+
+      await NativeTpk(const TizenBuildInfo(
+        BuildInfo.debug,
+        targetArch: 'arm',
+        deviceProfile: 'common',
+      )).build(environment);
+      expect(packagedEngine.readAsStringSync(), equals('debug'));
+    }, overrides: <Type, Generator>{
+      FileSystem: () => fileSystem,
+      ProcessManager: () => processManager,
+      Cache: () => cache,
+      TizenSdk: () => FakeTizenSdk(fileSystem, securityProfile: 'test_profile'),
+    });
+
     testUsingContext('Build fails if no security profile is found', () async {
       final environment = Environment.test(
         projectDir,
@@ -598,12 +649,19 @@ void _installFakeEngineArtifacts(Directory engineArtifactDir) {
     'tizen-arm/6.0/libflutter_tizen_common.so',
     'tizen-arm/11.0/libflutter_tizen_common_tcore.so',
     'tizen-arm-debug/icudtl.dat',
-    'tizen-arm-debug/libflutter_engine.so',
     'tizen-arm-release/icudtl.dat',
-    'tizen-arm-release/libflutter_engine.so',
   ]) {
     engineArtifactDir.childFile(file).createSync(recursive: true);
   }
+  engineArtifactDir.childFile('tizen-arm-debug/libflutter_engine.so')
+    ..createSync(recursive: true)
+    ..writeAsStringSync('debug');
+  engineArtifactDir.childFile('tizen-arm-release/libflutter_engine.so')
+    ..createSync(recursive: true)
+    ..writeAsStringSync('slimpeller');
+  engineArtifactDir.childFile('tizen-arm-release/skia/libflutter_engine.so')
+    ..createSync(recursive: true)
+    ..writeAsStringSync('skia');
 }
 
 class _FakeOperatingSystemUtils extends Fake implements OperatingSystemUtils {

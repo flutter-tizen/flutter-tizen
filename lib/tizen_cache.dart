@@ -323,6 +323,9 @@ class TizenEngineArtifacts extends TizenCachedArtifacts {
       <String>['tizen-x64-debug', 'tizen-x64-debug.zip'],
       <String>['tizen-x64-profile', 'tizen-x64-profile.zip'],
       <String>['tizen-x64-release', 'tizen-x64-release.zip'],
+      <String>['tizen-arm-release/skia', 'tizen-arm-release_skia.zip'],
+      <String>['tizen-arm64-release/skia', 'tizen-arm64-release_skia.zip'],
+      <String>['tizen-x64-release/skia', 'tizen-x64-release_skia.zip'],
       if (_platform.isWindows)
         ..._binaryDirsForHostPlatform('windows-x64')
       else if (_platform.isMacOS)

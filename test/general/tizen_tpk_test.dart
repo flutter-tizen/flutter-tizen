@@ -44,6 +44,21 @@ void main() {
     expect(manifest.profile, equals('common'));
     expect(manifest.applicationId, equals('app_id'));
     expect(manifest.applicationType, equals('dotnet'));
+    expect(manifest.isImpellerEnabled, isTrue);
+  });
+
+  testWithoutContext('TizenManifest.isImpellerEnabled parses enable_impeller metadata', () {
+    File writeManifest(String value) =>
+        fileSystem.file('manifest_$value.xml')..writeAsStringSync('''
+<manifest package="package_id" version="1.0.0" api-version="6.0">
+    <ui-application appid="app_id" exec="runner" type="capp">
+        <metadata key="http://tizen.org/metadata/flutter_tizen/enable_impeller" value="$value"/>
+    </ui-application>
+</manifest>
+''');
+
+    expect(TizenManifest.parseFromXml(writeManifest('false')).isImpellerEnabled, isFalse);
+    expect(TizenManifest.parseFromXml(writeManifest('true')).isImpellerEnabled, isTrue);
   });
 
   testUsingContext('TizenManifest.parseFromXml can parse multi-app manifest', () {
