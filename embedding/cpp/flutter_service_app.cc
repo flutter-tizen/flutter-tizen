@@ -5,6 +5,7 @@
 #include "include/flutter_service_app.h"
 
 #include <cassert>
+#include <string>
 
 #include "tizen_log.h"
 
@@ -16,6 +17,31 @@ bool FlutterServiceApp::OnCreate() {
     TizenLog::Error("Could not create a Flutter engine.");
     return false;
   }
+
+  // The embedder handles the platform channel only for engines with a view,
+  // so a service app has to handle SystemNavigator.pop by itself.
+  FlutterDesktopMessengerSetCallback(
+      FlutterDesktopPluginRegistrarGetMessenger(
+          engine_->GetRegistrarForPlugin("FlutterServiceApp")),
+      "flutter/platform",
+      [](FlutterDesktopMessengerRef messenger,
+         const FlutterDesktopMessage *message, void *user_data) {
+        // The channel uses the JSON method codec.
+        std::string call(reinterpret_cast<const char *>(message->message),
+                         message->message_size);
+        if (call.find("\"method\":\"SystemNavigator.pop\"") ==
+            std::string::npos) {
+          FlutterDesktopMessengerSendResponse(
+              messenger, message->response_handle, nullptr, 0);
+          return;
+        }
+        const std::string success = "[null]";
+        FlutterDesktopMessengerSendResponse(
+            messenger, message->response_handle,
+            reinterpret_cast<const uint8_t *>(success.data()), success.size());
+        service_app_exit();
+      },
+      nullptr);
 
   if (!engine_->Run()) {
     TizenLog::Error("Could not run a Flutter engine.");
