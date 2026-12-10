@@ -4,6 +4,8 @@
 
 using System;
 using System.Diagnostics;
+using System.Text;
+using System.Threading.Tasks;
 using Tizen.Applications;
 
 namespace Tizen.Flutter.Embedding
@@ -68,10 +70,25 @@ namespace Tizen.Flutter.Embedding
                 throw new Exception("Could not create a Flutter engine.");
             }
 
+            // The embedder handles the platform channel only for engines with a view,
+            // so a service app has to handle SystemNavigator.pop by itself.
+            DefaultBinaryMessenger.Instance.SetMessageHandler("flutter/platform", OnPlatformMessage);
+
             if (!Engine.Run())
             {
                 throw new Exception("Could not run a Flutter engine.");
             }
+        }
+
+        private Task<byte[]> OnPlatformMessage(byte[] message)
+        {
+            // The channel uses the JSON method codec.
+            if (message == null || !Encoding.UTF8.GetString(message).Contains("\"method\":\"SystemNavigator.pop\""))
+            {
+                return Task.FromResult<byte[]>(null);
+            }
+            Exit();
+            return Task.FromResult(Encoding.UTF8.GetBytes("[null]"));
         }
 
         /// <InheritDoc/>
