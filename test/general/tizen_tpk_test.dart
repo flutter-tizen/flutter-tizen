@@ -28,6 +28,20 @@ void main() {
         throwsToolExit(message: 'Failed to parse tizen-manifest.xml'));
   });
 
+  testWithoutContext('TizenTpk uses the project build directory', () {
+    final FlutterProject project = FlutterProject.fromDirectoryTest(
+      fileSystem.currentDirectory,
+      logger,
+      fileSystem.directory('out'),
+    );
+    fileSystem.file('tizen/tizen-manifest.xml')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('<manifest package="sample" version="1.0.0" api-version="11.0"> '
+          '<ui-application appid="sample" exec="runner" type="capp"/></manifest>');
+    expect(TizenTpk.fromProject(project).applicationPackage.path,
+        fileSystem.path.join('out', 'tizen', 'tpk', 'sample-1.0.0.tpk'));
+  });
+
   testWithoutContext('TizenManifest.parseFromXml can parse manifest that has no profile value', () {
     final File xmlFile = fileSystem.file('tizen-manifest.xml')
       ..createSync(recursive: true)

@@ -132,7 +132,7 @@ class BuildModuleCommand extends BuildSubCommand with DartPluginRegistry, TizenR
     argParser.addOption(
       'output-dir',
       help: 'The absolute path to the directory where the files are generated. '
-          'By default, this is "<current-directory>/build/tizen/module".',
+          'Defaults to "tizen/module" in the configured build directory.',
     );
   }
 
