@@ -30,6 +30,21 @@ abstract class TizenPackage extends Target {
 
   final TizenBuildInfo buildInfo;
 
+  File _getEngineLibrary(Directory engineDir, TizenManifest manifest) {
+    // The run flag is temporary, so the engine must also support a normal relaunch.
+    if (buildInfo.buildInfo.isRelease &&
+        !globals.artifacts!.usesLocalArtifacts &&
+        !buildInfo.requiresSkia &&
+        manifest.isImpellerEnabled) {
+      final File slimpeller =
+          engineDir.childDirectory('slimpeller').childFile('libflutter_engine.so');
+      if (slimpeller.existsSync()) {
+        return slimpeller;
+      }
+    }
+    return engineDir.childFile('libflutter_engine.so');
+  }
+
   @nonVirtual
   @override
   List<Source> get inputs => const <Source>[];
@@ -96,11 +111,7 @@ class DotnetTpk extends TizenPackage {
     final String buildConfig = getBuildConfig(buildMode);
 
     final Directory engineDir = getEngineArtifactsDirectory(buildInfo.targetArch, buildMode);
-    final File engineBinary = getEngineLibrary(
-      buildInfo.targetArch,
-      buildMode,
-      enableImpeller: tizenManifest.isImpellerEnabled,
-    );
+    final File engineBinary = _getEngineLibrary(engineDir, tizenManifest);
     final File embedder = getEmbedderLibrary(
       apiVersion,
       buildInfo.targetArch,
@@ -316,11 +327,7 @@ class NativeTpk extends TizenPackage {
 
     final Directory engineDir = getEngineArtifactsDirectory(buildInfo.targetArch, buildMode);
 
-    final File engineBinary = getEngineLibrary(
-      buildInfo.targetArch,
-      buildMode,
-      enableImpeller: tizenManifest.isImpellerEnabled,
-    );
+    final File engineBinary = _getEngineLibrary(engineDir, tizenManifest);
     final File embedder = getEmbedderLibrary(
       apiVersion,
       buildInfo.targetArch,
@@ -547,11 +554,7 @@ class DotnetModule extends TizenPackage {
     final BuildMode buildMode = buildInfo.buildInfo.mode;
     final Directory engineDir = getEngineArtifactsDirectory(buildInfo.targetArch, buildMode);
 
-    final File engineBinary = getEngineLibrary(
-      buildInfo.targetArch,
-      buildMode,
-      enableImpeller: tizenManifest.isImpellerEnabled,
-    );
+    final File engineBinary = _getEngineLibrary(engineDir, tizenManifest);
     final File embedder = getEmbedderLibrary(apiVersion, buildInfo.targetArch, profile);
     final File icuData = engineDir.childFile('icudtl.dat');
 
@@ -631,11 +634,7 @@ class NativeModule extends TizenPackage {
 
     final Directory engineDir = getEngineArtifactsDirectory(buildInfo.targetArch, buildMode);
 
-    final File engineBinary = getEngineLibrary(
-      buildInfo.targetArch,
-      buildMode,
-      enableImpeller: tizenManifest.isImpellerEnabled,
-    );
+    final File engineBinary = _getEngineLibrary(engineDir, tizenManifest);
     final File embedder = getEmbedderLibrary(apiVersion, buildInfo.targetArch, profile);
     final File icuData = engineDir.childFile('icudtl.dat');
 

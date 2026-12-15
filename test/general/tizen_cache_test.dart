@@ -32,7 +32,7 @@ void main() {
     fileSystem.file('bin/internal/engine.version').createSync(recursive: true);
   });
 
-  testWithoutContext('gen_snapshot artifacts for host platform (Windows)', () {
+  testWithoutContext('Caches Slimpeller only for release alongside the default engines', () {
     final artifacts = TizenEngineArtifacts(
       cache: cache,
       logger: BufferLogger.test(),
@@ -43,17 +43,45 @@ void main() {
     );
 
     expect(
+      artifacts.getBinaryDirs().where((List<String> entry) => entry.last.contains('slimpeller')),
+      <List<String>>[
+        <String>['tizen-arm-release/slimpeller', 'tizen-arm-release_slimpeller.zip'],
+        <String>['tizen-arm64-release/slimpeller', 'tizen-arm64-release_slimpeller.zip'],
+        <String>['tizen-x64-release/slimpeller', 'tizen-x64-release_slimpeller.zip'],
+      ],
+    );
+    expect(
       artifacts.getBinaryDirs(),
       containsAll(<List<String>>[
-        <String>['tizen-arm-release/skia', 'tizen-arm-release_skia.zip'],
-        <String>['tizen-arm64-release/skia', 'tizen-arm64-release_skia.zip'],
-        <String>['tizen-x64-release/skia', 'tizen-x64-release_skia.zip'],
+        <String>['tizen-arm-release', 'tizen-arm-release.zip'],
         <String>['tizen-arm-profile/windows-x64', 'tizen-arm-profile_windows-x64.zip'],
         <String>['tizen-arm-release/windows-x64', 'tizen-arm-release_windows-x64.zip'],
         <String>['tizen-arm64-profile/windows-x64', 'tizen-arm64-profile_windows-x64.zip'],
         <String>['tizen-arm64-release/windows-x64', 'tizen-arm64-release_windows-x64.zip'],
       ]),
     );
+  });
+
+  testWithoutContext('The previous engine release has no Slimpeller archives', () {
+    fileSystem
+        .file('bin/internal/engine.version')
+        .writeAsStringSync('6551f6d2a74215f606c38553c2737efd18bf842c');
+    final environment = <String, String>{};
+    final artifacts = TizenEngineArtifacts(
+      cache: cache,
+      logger: BufferLogger.test(),
+      fileSystem: fileSystem,
+      platform: FakePlatform(environment: environment),
+      osUtils: FakeOperatingSystemUtils(),
+      processManager: FakeProcessManager.any(),
+    );
+
+    Iterable<List<String>> slimpellerDirs() => artifacts
+        .getBinaryDirs()
+        .where((List<String> entry) => entry.last.endsWith('_slimpeller.zip'));
+    expect(slimpellerDirs(), isEmpty);
+    environment['GITHUB_ENGINE_RUN_ID'] = '1234';
+    expect(slimpellerDirs(), hasLength(3));
   });
 
   testWithoutContext('Makes gen_snapshot binaries executable', () async {

@@ -323,9 +323,11 @@ class TizenEngineArtifacts extends TizenCachedArtifacts {
       <String>['tizen-x64-debug', 'tizen-x64-debug.zip'],
       <String>['tizen-x64-profile', 'tizen-x64-profile.zip'],
       <String>['tizen-x64-release', 'tizen-x64-release.zip'],
-      <String>['tizen-arm-release/skia', 'tizen-arm-release_skia.zip'],
-      <String>['tizen-arm64-release/skia', 'tizen-arm64-release_skia.zip'],
-      <String>['tizen-x64-release/skia', 'tizen-x64-release_skia.zip'],
+      // Remove the revision check once engine.version includes Slimpeller archives.
+      if (_platform.environment['GITHUB_ENGINE_RUN_ID'] != null ||
+          version != '6551f6d2a74215f606c38553c2737efd18bf842c')
+        for (final arch in <String>['arm', 'arm64', 'x64'])
+          <String>['tizen-$arch-release/slimpeller', 'tizen-$arch-release_slimpeller.zip'],
       if (_platform.isWindows)
         ..._binaryDirsForHostPlatform('windows-x64')
       else if (_platform.isMacOS)

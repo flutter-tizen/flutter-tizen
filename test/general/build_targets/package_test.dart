@@ -151,7 +151,7 @@ void main() {
       final File pluginsUserLib = ephemeralDir.childFile('lib/libshared.so');
 
       expect(flutterAssetsDir, exists);
-      expect(engineBinary, exists);
+      expect(engineBinary.readAsStringSync(), 'slimpeller');
       expect(embedder, exists);
       expect(icuData, exists);
       expect(appDepsJson, exists);
@@ -387,7 +387,7 @@ type = app
       final File pluginsUserLib = ephemeralDir.childFile('lib/libshared.so');
 
       expect(flutterAssetsDir, exists);
-      expect(engineBinary, exists);
+      expect(engineBinary.readAsStringSync(), 'slimpeller');
       expect(embedder, exists);
       expect(icuData, exists);
       expect(appDepsJson, exists);
@@ -434,7 +434,7 @@ type = app
       TizenSdk: () => FakeTizenSdk(fileSystem, securityProfile: 'test_profile'),
     });
 
-    testUsingContext('Selects slimpeller or skia engine in release mode', () async {
+    testUsingContext('Uses Slimpeller only for Impeller release builds', () async {
       final File manifestFile = projectDir.childFile('tizen/tizen-manifest.xml');
       final environment = Environment.test(
         projectDir,
@@ -450,13 +450,22 @@ type = app
       final File packagedEngine =
           projectDir.childFile('tizen/flutter/ephemeral/lib/libflutter_engine.so');
 
-      await NativeTpk(const TizenBuildInfo(
-        BuildInfo.release,
-        targetArch: 'arm',
-        deviceProfile: 'common',
-      )).build(environment);
-      expect(packagedEngine.readAsStringSync(), equals('slimpeller'));
+      Future<String> packagedEngineFor(BuildInfo info, {bool requiresSkia = false}) async {
+        await NativeTpk(TizenBuildInfo(
+          info,
+          targetArch: 'arm',
+          deviceProfile: 'common',
+          requiresSkia: requiresSkia,
+        )).build(environment);
+        return packagedEngine.readAsStringSync();
+      }
 
+      expect(await packagedEngineFor(BuildInfo.release), 'slimpeller');
+      expect(await packagedEngineFor(BuildInfo.release, requiresSkia: true), 'default');
+      expect(await packagedEngineFor(BuildInfo.debug), 'debug');
+      expect(await packagedEngineFor(BuildInfo.profile), 'profile');
+
+      final String originalManifest = manifestFile.readAsStringSync();
       manifestFile.writeAsStringSync('''
 <manifest package="package_id" version="1.0.0" api-version="6.0">
     <profile name="common"/>
@@ -465,19 +474,14 @@ type = app
     </ui-application>
 </manifest>
 ''');
-      await NativeTpk(const TizenBuildInfo(
-        BuildInfo.release,
-        targetArch: 'arm',
-        deviceProfile: 'common',
-      )).build(environment);
-      expect(packagedEngine.readAsStringSync(), equals('skia'));
+      expect(await packagedEngineFor(BuildInfo.release), 'default');
 
-      await NativeTpk(const TizenBuildInfo(
-        BuildInfo.debug,
-        targetArch: 'arm',
-        deviceProfile: 'common',
-      )).build(environment);
-      expect(packagedEngine.readAsStringSync(), equals('debug'));
+      manifestFile.writeAsStringSync(originalManifest);
+      cache
+          .getArtifactDirectory('engine')
+          .childFile('tizen-arm-release/slimpeller/libflutter_engine.so')
+          .deleteSync();
+      expect(await packagedEngineFor(BuildInfo.release), 'default');
     }, overrides: <Type, Generator>{
       FileSystem: () => fileSystem,
       ProcessManager: () => processManager,
@@ -557,7 +561,7 @@ type = app
       final File pluginsLib = outputDir.childFile('lib/libflutter_plugins.so');
 
       expect(flutterAssetsDir, exists);
-      expect(engineBinary, exists);
+      expect(engineBinary.readAsStringSync(), 'slimpeller');
       expect(embedder, exists);
       expect(icuData, exists);
       expect(aotSnapshot, exists);
@@ -621,7 +625,7 @@ type = app
       final File embeddingLib = outputDir.childFile('Release/libembedding_cpp.a');
 
       expect(flutterAssetsDir, exists);
-      expect(engineBinary, exists);
+      expect(engineBinary.readAsStringSync(), 'slimpeller');
       expect(embedder, exists);
       expect(icuData, exists);
       expect(aotSnapshot, exists);
@@ -649,19 +653,21 @@ void _installFakeEngineArtifacts(Directory engineArtifactDir) {
     'tizen-arm/6.0/libflutter_tizen_common.so',
     'tizen-arm/11.0/libflutter_tizen_common_tcore.so',
     'tizen-arm-debug/icudtl.dat',
+    'tizen-arm-profile/icudtl.dat',
     'tizen-arm-release/icudtl.dat',
   ]) {
     engineArtifactDir.childFile(file).createSync(recursive: true);
   }
-  engineArtifactDir.childFile('tizen-arm-debug/libflutter_engine.so')
-    ..createSync(recursive: true)
-    ..writeAsStringSync('debug');
-  engineArtifactDir.childFile('tizen-arm-release/libflutter_engine.so')
-    ..createSync(recursive: true)
-    ..writeAsStringSync('slimpeller');
-  engineArtifactDir.childFile('tizen-arm-release/skia/libflutter_engine.so')
-    ..createSync(recursive: true)
-    ..writeAsStringSync('skia');
+  void installEngine(String directory, String name) {
+    engineArtifactDir.childFile('tizen-arm-$directory/libflutter_engine.so')
+      ..createSync(recursive: true)
+      ..writeAsStringSync(name);
+  }
+
+  installEngine('debug', 'debug');
+  installEngine('profile', 'profile');
+  installEngine('release', 'default');
+  installEngine('release/slimpeller', 'slimpeller');
 }
 
 class _FakeOperatingSystemUtils extends Fake implements OperatingSystemUtils {
