@@ -50,8 +50,7 @@ class TizenTpk extends ApplicationPackage implements PrebuiltApplicationPackage 
       throwToolExit('This project is not configured for Tizen.');
     }
 
-    final File tpkFile = flutterProject.directory
-        .childDirectory('build')
+    final File tpkFile = flutterProject.buildDirectory
         .childDirectory('tizen')
         .childDirectory('tpk')
         .childFile(project.outputTpkName);

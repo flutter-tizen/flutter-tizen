@@ -62,7 +62,7 @@ class TizenBuilder {
     }
 
     final Directory outputDir =
-        project.directory.childDirectory('build').childDirectory('tizen').childDirectory('tpk');
+        project.buildDirectory.childDirectory('tizen').childDirectory('tpk');
     final BuildInfo buildInfo = tizenBuildInfo.buildInfo;
     final String targetPlatform = getTargetPlatformForArch(tizenBuildInfo.targetArch).getName();
 
@@ -189,10 +189,7 @@ class TizenBuilder {
     if (outputDirectory != null) {
       outputDir = globals.fs.directory(outputDirectory);
     } else {
-      outputDir = project.directory
-          .childDirectory('build')
-          .childDirectory('tizen')
-          .childDirectory('module');
+      outputDir = project.buildDirectory.childDirectory('tizen').childDirectory('module');
     }
     final BuildInfo buildInfo = tizenBuildInfo.buildInfo;
     final String targetPlatform = getTargetPlatformForArch(tizenBuildInfo.targetArch).getName();
