@@ -21,10 +21,25 @@ void main() {
     final Directory project = globals.fs.systemTempDirectory.createTempSync(name);
     addTearDown(() => tryToDelete(project));
     project.childFile('tizen/Runner.csproj').createSync(recursive: true);
-    project
-        .childFile('pubspec.yaml')
-        .writeAsStringSync("name: $name\nenvironment:\n  sdk: '^3.0.0'\n");
-    writePackageConfigFiles(directory: project, mainLibName: name);
+    project.childFile('pubspec.yaml').writeAsStringSync('''
+name: $name
+environment:
+  sdk: '^3.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+''');
+    writePackageConfigFiles(
+      directory: project,
+      mainLibName: name,
+      packages: <String, String>{
+        'flutter': globals.fs
+            .directory(Cache.flutterRoot)
+            .childDirectory('packages/flutter')
+            .uri
+            .toString(),
+      },
+    );
     return project;
   }
 
