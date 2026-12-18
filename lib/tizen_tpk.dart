@@ -169,6 +169,17 @@ class TizenManifest {
   /// The application type (either "capp" or "dotnet").
   String? get applicationType => _applications.first.getAttribute('type');
 
+  /// Whether Impeller is enabled in application metadata (defaults to `true`).
+  bool get isImpellerEnabled {
+    for (final XmlElement element in _applications.first.findElements('metadata')) {
+      if (element.getAttribute('key') ==
+          'http://tizen.org/metadata/flutter_tizen/enable_impeller') {
+        return element.getAttribute('value') == 'true';
+      }
+    }
+    return true;
+  }
+
   @override
   String toString() => _document.toXmlString(pretty: true);
 }
