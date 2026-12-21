@@ -59,9 +59,24 @@ namespace Tizen.Flutter.Embedding
             public FlutterDesktopUIThreadPolicy ui_thread_policy;
         }
 
+        [StructLayout(LayoutKind.Sequential)]
+        public struct FlutterDesktopSpawnConfig
+        {
+            public UIntPtr struct_size;
+            public string dart_entrypoint;
+            public string dart_entrypoint_library;
+            public string initial_route;
+            public int dart_entrypoint_argc;
+            public IntPtr dart_entrypoint_argv;
+        }
+
         [DllImport("flutter_tizen.so")]
         public static extern FlutterDesktopEngine FlutterDesktopEngineCreate(
             ref FlutterDesktopEngineProperties engine_properties);
+
+        [DllImport("flutter_tizen.so")]
+        public static extern FlutterDesktopEngine FlutterDesktopEngineSpawn(
+            FlutterDesktopEngine parent, FlutterDesktopSpawnConfig config);
 
         [DllImport("flutter_tizen.so")]
         public static extern bool FlutterDesktopEngineRun(FlutterDesktopEngine engine);

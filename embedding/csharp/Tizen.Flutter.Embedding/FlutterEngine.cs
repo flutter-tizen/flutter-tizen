@@ -42,6 +42,7 @@ namespace Tizen.Flutter.Embedding
     public class FlutterEngine : IPluginRegistry
     {
         private readonly FlutterEngineArguments _engineArguments;
+        private readonly bool _isSpawned;
 
         /// <summary>
         /// Creates a <see cref="FlutterEngine"/> with an optional entrypoint name and entrypoint arguments.
@@ -93,6 +94,16 @@ namespace Tizen.Flutter.Embedding
         }
 
         /// <summary>
+        /// Wraps an already-running engine spawned from a parent engine.
+        /// </summary>
+        internal FlutterEngine(FlutterDesktopEngine engine, FlutterEngineArguments engineArguments)
+        {
+            Engine = engine;
+            _engineArguments = engineArguments;
+            _isSpawned = true;
+        }
+
+        /// <summary>
         /// Whether the engine is valid or not.
         /// </summary>
         public bool IsValid => !Engine.IsInvalid;
@@ -112,11 +123,11 @@ namespace Tizen.Flutter.Embedding
         /// </summary>
         public bool Run()
         {
-            if (IsValid)
+            if (!IsValid)
             {
-                return FlutterDesktopEngineRun(Engine);
+                return false;
             }
-            return false;
+            return _isSpawned || FlutterDesktopEngineRun(Engine);
         }
 
         /// <summary>
