@@ -38,22 +38,20 @@ class FlutterEngineGroup {
   FlutterEngineGroup(const FlutterEngineGroup&) = delete;
   FlutterEngineGroup& operator=(const FlutterEngineGroup&) = delete;
 
-  // Creates an engine without running it.
+  // Creates the parent engine without running it. Returns null if the group
+  // already contains an engine.
   //
-  // The first call creates the parent. Later calls create children that can be
-  // attached to views before being spawned with RunEngine(). The parent must be
-  // run exactly once before a child can be spawned. Do not call Shutdown() or
-  // RelinquishEngine() on an engine owned by this group.
+  // The parent must be run exactly once before children can be spawned. Do not
+  // call Shutdown() or RelinquishEngine() on an engine owned by this group.
   FlutterEngine* CreateEngine(
       const std::string& dart_entrypoint = "",
       const std::vector<std::string>& dart_entrypoint_args = {});
 
-  // Runs an engine previously returned by CreateEngine().
-  //
-  // The parent is run normally. A child is spawned from the running parent,
-  // retaining the entrypoint and arguments supplied to CreateEngine(). Attach
-  // the child's view before calling this method so its renderer is available
-  // during spawn initialization. |initial_route| applies only to children.
+  // Runs the parent engine previously returned by CreateEngine(). Spawned
+  // children are already running and cannot be passed to this method.
+  // |initial_route| is retained for API compatibility and applies only when
+  // this method is called internally for the parent; the parent uses the
+  // default route.
   bool RunEngine(FlutterEngine* engine, const std::string& initial_route = "/");
 
   // Creates and runs the parent engine, or spawns an already-running child

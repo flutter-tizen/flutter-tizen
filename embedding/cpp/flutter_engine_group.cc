@@ -26,6 +26,9 @@ FlutterEngineGroup::~FlutterEngineGroup() {
 FlutterEngine* FlutterEngineGroup::CreateEngine(
     const std::string& dart_entrypoint,
     const std::vector<std::string>& dart_entrypoint_args) {
+  if (!engines_.empty()) {
+    return nullptr;
+  }
   auto engine = FlutterEngine::Create(
       assets_path_, icu_data_path_, aot_library_path_, dart_entrypoint,
       dart_entrypoint_args, FlutterDesktopUIThreadPolicy::kRunOnSeparateThread);
@@ -44,15 +47,40 @@ FlutterEngine* FlutterEngineGroup::CreateAndRunEngine(
     return nullptr;
   }
 
-  FlutterEngine* engine = CreateEngine(dart_entrypoint, dart_entrypoint_args);
-  if (!engine) {
+  if (engines_.empty()) {
+    FlutterEngine* engine = CreateEngine(dart_entrypoint, dart_entrypoint_args);
+    if (!engine) {
+      return nullptr;
+    }
+    if (!RunEngine(engine, initial_route)) {
+      engines_.pop_back();
+      return nullptr;
+    }
+    return engine;
+  }
+
+  FlutterDesktopSpawnConfig config = {};
+  config.struct_size = sizeof(FlutterDesktopSpawnConfig);
+  config.dart_entrypoint =
+      dart_entrypoint.empty() ? nullptr : dart_entrypoint.c_str();
+  config.initial_route = initial_route.c_str();
+
+  std::vector<const char*> args;
+  args.reserve(dart_entrypoint_args.size());
+  for (const std::string& arg : dart_entrypoint_args) {
+    args.push_back(arg.c_str());
+  }
+  config.dart_entrypoint_argc = args.size();
+  config.dart_entrypoint_argv = args.data();
+
+  FlutterDesktopEngineRef handle =
+      FlutterDesktopEngineSpawn(engines_.front()->GetEngine(), config);
+  if (!handle) {
     return nullptr;
   }
-  if (!RunEngine(engine, initial_route)) {
-    engines_.pop_back();
-    return nullptr;
-  }
-  return engine;
+  auto engine = std::unique_ptr<FlutterEngine>(new FlutterEngine(handle));
+  engines_.push_back(std::move(engine));
+  return engines_.back().get();
 }
 
 bool FlutterEngineGroup::RunEngine(FlutterEngine* engine,
@@ -68,34 +96,11 @@ bool FlutterEngineGroup::RunEngine(FlutterEngine* engine,
   if (engine_it == engines_.end()) {
     return false;
   }
-  if (engine_it == engines_.begin()) {
-    return engine->Run();
-  }
-  if (engine->is_spawned_) {
+  if (engine_it != engines_.begin()) {
+    // Spawned children are already running when CreateAndRunEngine returns.
     return false;
   }
-
-  FlutterDesktopSpawnConfig config = {};
-  config.struct_size = sizeof(FlutterDesktopSpawnConfig);
-  config.dart_entrypoint = engine->dart_entrypoint_.empty()
-                               ? nullptr
-                               : engine->dart_entrypoint_.c_str();
-  config.initial_route = initial_route.c_str();
-
-  std::vector<const char*> args;
-  args.reserve(engine->dart_entrypoint_args_.size());
-  for (const std::string& arg : engine->dart_entrypoint_args_) {
-    args.push_back(arg.c_str());
-  }
-  config.dart_entrypoint_argc = args.size();
-  config.dart_entrypoint_argv = args.data();
-
-  if (!FlutterDesktopEngineSpawnInto(engines_.front()->GetEngine(),
-                                     engine->GetEngine(), config)) {
-    return false;
-  }
-  engine->is_spawned_ = true;
-  return true;
+  return engine->Run();
 }
 
 FlutterEngine* FlutterEngineGroup::GetEngine(size_t index) const {
