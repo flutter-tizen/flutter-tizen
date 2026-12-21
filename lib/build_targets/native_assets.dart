@@ -14,13 +14,14 @@ import 'package:flutter_tools/src/build_system/exceptions.dart';
 import 'package:flutter_tools/src/build_system/targets/native_assets.dart';
 import 'package:flutter_tools/src/convert.dart';
 import 'package:flutter_tools/src/features.dart';
-import 'package:flutter_tools/src/globals.dart' as globals;
 import 'package:flutter_tools/src/isolated/native_assets/dart_hook_result.dart';
 import 'package:flutter_tools/src/isolated/native_assets/native_assets.dart';
 import 'package:hooks/hooks.dart';
 import 'package:hooks_runner/hooks_runner.dart' as native;
 import 'package:meta/meta.dart';
 import 'package:package_config/package_config.dart';
+
+import 'application.dart';
 
 /// Runs the build hooks of all packages with native assets.
 ///
@@ -118,11 +119,8 @@ class TizenBuildHooks extends Target {
 
 /// Runs the link hooks and combines the build and link results.
 ///
-/// The record-use experiment is not yet supported on Tizen, so no
-/// recorded-uses information is passed to the link hooks.
-///
 /// Source: [LinkHooks] in `native_assets.dart`
-class TizenLinkHooks extends Target {
+class TizenLinkHooks extends LinkHooks {
   const TizenLinkHooks({
     @visibleForTesting FlutterNativeAssetsBuildRunner? buildRunner,
     this.specifiedTargetPlatform,
@@ -162,19 +160,12 @@ class TizenLinkHooks extends Target {
 
       native.LinkResult? linkResult;
       if (linkingEnabled) {
-        if (featureFlags.isRecordUseEnabled) {
-          globals.printStatus(
-            'The record-use experiment is not yet supported on Tizen. '
-            'Native asset tree-shaking is disabled and all assets are bundled.',
-          );
-        }
         final FlutterNativeAssetsBuildRunner buildRunner =
             _buildRunner ?? _createBuildRunner(environment, buildMode);
         linkResult = await buildRunner.link(
           extensions: _extensionsFor(architecture),
           buildResult: buildResult,
-          // Not yet supported on Tizen: no recorded-uses info is passed to hooks.
-          recordedUsesFile: null,
+          recordedUsesFile: getRecordedUsesFile(environment, buildMode),
         );
         if (linkResult == null) {
           throwToolExit('Linking native assets failed. See the logs for more details.');
@@ -212,18 +203,16 @@ class TizenLinkHooks extends Target {
   List<String> get depfiles => const <String>[depFilename];
 
   @override
-  List<Source> get inputs => const <Source>[
-        Source.pattern('{BUILD_DIR}/${TizenBuildHooks.resultFilename}'),
-      ];
-
-  @override
   String get name => 'link_hooks';
 
   @override
   List<Source> get outputs => const <Source>[Source.pattern('{BUILD_DIR}/$resultFilename')];
 
   @override
-  List<Target> get dependencies => const <Target>[TizenBuildHooks()];
+  List<Target> get dependencies => <Target>[
+        const TizenBuildHooks(),
+        if (featureFlags.isRecordUseEnabled) const TizenKernelSnapshotProgram(),
+      ];
 
   /// Dependent build [Target]s can use this to consume the result of the
   /// [TizenLinkHooks] target.
