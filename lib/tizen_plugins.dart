@@ -23,7 +23,6 @@ import 'package:flutter_tools/src/dart/package_map.dart';
 import 'package:flutter_tools/src/dart/pub.dart';
 import 'package:flutter_tools/src/flutter_plugins.dart';
 import 'package:flutter_tools/src/globals.dart' as globals;
-import 'package:flutter_tools/src/package_graph.dart';
 import 'package:flutter_tools/src/platform_plugins.dart';
 import 'package:flutter_tools/src/plugins.dart';
 import 'package:flutter_tools/src/project.dart';
@@ -510,32 +509,12 @@ Future<List<TizenPlugin>> findTizenPlugins(
 }) async {
   final plugins = <TizenPlugin>[];
   final FileSystem fs = project.directory.fileSystem;
-  final PackageConfig packageConfig = await loadPackageConfigWithLogging(
-    findPackageConfigFileOrDefault(project.directory),
-    logger: globals.logger,
-    throwOnError: throwOnError,
-  );
-
-  final List<Dependency> transitiveDependencies = computeTransitiveDependencies(
-    project,
-    packageConfig,
-  );
-
-  for (final dependency in transitiveDependencies) {
-    final String packageName = dependency.name;
-    final Package? package = packageConfig[packageName];
-    if (package == null) {
-      if (throwOnError) {
-        throwToolExit('Could not locate package:$packageName. Try running `flutter pub get`');
-      } else {
-        globals.logger.printTrace('Could not locate package:$packageName');
-        continue;
-      }
-    }
+  for (final Plugin upstreamPlugin
+      in await findPlugins(project, logger: globals.logger, throwOnError: throwOnError)) {
     final TizenPlugin? plugin = await _pluginFromPackage(
-      packageName,
-      dependency.rootUri,
-      isDevDependency: dependency.isExclusiveDevDependency,
+      upstreamPlugin.name,
+      fs.directory(upstreamPlugin.path).uri,
+      isDevDependency: upstreamPlugin.isDevDependency,
       fileSystem: fs,
     );
     if (plugin == null) {
