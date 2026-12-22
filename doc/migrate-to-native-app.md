@@ -10,6 +10,7 @@ The prebuilt runner does exactly what the default `runner.cc` and `App.cs` templ
 - If you only changed the Dart entrypoint (`SetDartEntrypoint` or `DartEntrypoint`), you can migrate. Use the `dart_entrypoint` metadata instead (see below).
 - If you only changed static window properties, copy their values into the optional `configuration` section of `tizen/flutter-tizen.yaml`. See [Window configuration](native-app.md#window-configuration).
 - If you added other native code to `runner.cc` (for example, you changed the renderer type, the UI thread policy, computed window settings at runtime, or overrode lifecycle callbacks), you can migrate and keep that code. See [Keeping native code](#keeping-native-code).
+- If your runner links to your own libraries (for example, `USER_LIBS` in `tizen/project_def.prop`), keep using the C++ app model. The runner of a native app is built with fixed linker options, and the libraries in `tizen/lib` are only packaged with the app. You can migrate if you load them at runtime instead, with `dlopen()` or Dart's `DynamicLibrary.open()`.
 - If you added other code to `App.cs`, keep using the C# app model, or rewrite the code in C++.
 - The native model doesn't support C# plugins. If your app depends on a plugin whose `pubspec.yaml` declares `fileName: *.csproj`, keep using the C# app model.
 - Like C++ apps, native apps aren't supported on TV devices.
