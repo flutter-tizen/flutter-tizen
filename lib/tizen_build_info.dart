@@ -13,12 +13,14 @@ class TizenBuildInfo {
     required this.targetArch,
     required this.deviceProfile,
     this.securityProfile,
+    this.requiresSkia = false,
   });
 
   final BuildInfo buildInfo;
   final String targetArch;
   final String deviceProfile;
   final String? securityProfile;
+  final bool requiresSkia;
 }
 
 /// See: [TargetPlatform.getName] in `build_info.dart`

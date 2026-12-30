@@ -370,6 +370,7 @@ class TizenDevice extends Device {
           debuggingOptions.buildInfo,
           targetArch: architecture,
           deviceProfile: deviceProfile,
+          requiresSkia: debuggingOptions.enableImpeller == ImpellerStatus.disabled,
         ),
       );
       // Package has been built, so we can get the updated application id and
